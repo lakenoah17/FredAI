@@ -6,10 +6,10 @@ def get_file_content(working_directory: str, file_path: str) -> str:
         file_path_absolute = os.path.normpath(os.path.join(working_dir_absolute, file_path))
 
         if not os.path.commonpath([working_dir_absolute, file_path_absolute]) == working_dir_absolute:
-            return f'\tError: Cannot read "{file_path}" as it is outside the permitted working directory'
+            return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
 
         if not os.path.isfile(file_path_absolute):
-            return f'\tError: File not found or is not a regular file: "{file_path}"'
+            return f'Error: File not found or is not a regular file: "{file_path}"'
 
         MAX_CHARS = 10000
 
@@ -23,7 +23,7 @@ def get_file_content(working_directory: str, file_path: str) -> str:
             return file_content_string
     
     except ValueError:
-        print("\tError: Value Error os.path.commonpath")
+        return "Error: Value Error os.path.commonpath"
 
     except Exception as e:
-        print(f"\tError: Unexpected Error {e}")
+        return f"Error: Unexpected Error {e}"
