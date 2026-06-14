@@ -33,37 +33,51 @@ def main():
         system_instruction=system_prompt
     )
 
-    generated_result: GenerateContentResponse = client.models.generate_content(
-        model=MODEL_NAME, 
-        contents=messages,
-        config=config
-    )
-    
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}")
+    ended_properly = False
+    for _ in range(20):
+        generated_result: GenerateContentResponse = client.models.generate_content(
+            model=MODEL_NAME, 
+            contents=messages,
+            config=config
+        )
 
-        if generated_result.usage_metadata != 1:
-            print(f"Prompt tokens: {generated_result.usage_metadata.prompt_token_count}")
-            print(f"Response tokens: {generated_result.usage_metadata.candidates_token_count}")
-    
-    if generated_result.function_calls == None:
-        raise Exception("Error: Function Calls are None")
+        if generated_result.candidates != None:
+            for candidate in generated_result.candidates:
+                messages.append(candidate.content)
 
-    result = call_function(generated_result.function_calls[0], args.verbose)
-    if len(result.parts) == 0:
-        raise Exception("Error: Empty result parts")
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
 
-    if result.parts[0].function_response == None:
-        raise Exception("Error: function response is None")
+            if generated_result.usage_metadata != 1:
+                print(f"Prompt tokens: {generated_result.usage_metadata.prompt_token_count}")
+                print(f"Response tokens: {generated_result.usage_metadata.candidates_token_count}")
 
-    response = result.parts[0].function_response.response
-    if response == None:
-        raise Exception("Error: function response response is None")
+        if generated_result.function_calls == None:
+            ended_properly = True
+            print(generated_result.text)
+            break;
 
-    function_results = [result.parts[0]]
+        result = call_function(generated_result.function_calls[0], args.verbose)
+        if len(result.parts) == 0:
+            raise Exception("Error: Empty result parts")
 
-    if args.verbose:
-        print(f"-> {result.parts[0].function_response.response}")
+        if result.parts[0].function_response == None:
+            raise Exception("Error: function response is None")
+
+        response = result.parts[0].function_response.response
+        if response == None:
+            raise Exception("Error: function response response is None")
+
+        function_results = [result.parts[0]]
+
+        if args.verbose:
+            print(f"-> {result.parts[0].function_response.response}")
+
+        messages.append(types.Content(role="user", parts=function_results))
+
+    if not ended_properly:
+        print("Too many iterations")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
