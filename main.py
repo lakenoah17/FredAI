@@ -2,6 +2,7 @@ import argparse
 import os
 
 from call_function import available_functions
+from call_function import call_function
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -32,7 +33,7 @@ def main():
         system_instruction=system_prompt
     )
 
-    result: GenerateContentResponse = client.models.generate_content(
+    generated_result: GenerateContentResponse = client.models.generate_content(
         model=MODEL_NAME, 
         contents=messages,
         config=config
@@ -41,15 +42,28 @@ def main():
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
 
-        if result.usage_metadata != 1:
-            print(f"Prompt tokens: {result.usage_metadata.prompt_token_count}")
-            print(f"Response tokens: {result.usage_metadata.candidates_token_count}")
+        if generated_result.usage_metadata != 1:
+            print(f"Prompt tokens: {generated_result.usage_metadata.prompt_token_count}")
+            print(f"Response tokens: {generated_result.usage_metadata.candidates_token_count}")
     
-    if result.function_calls != None:
-        for function_call in result.function_calls:
-            print(f"Calling function: {function_call.name}({function_call.args})")
+    if generated_result.function_calls == None:
+        raise Exception("Error: Function Calls are None")
 
-    print(result.text)
+    result = call_function(generated_result.function_calls[0], args.verbose)
+    if len(result.parts) == 0:
+        raise Exception("Error: Empty result parts")
+
+    if result.parts[0].function_response == None:
+        raise Exception("Error: function response is None")
+
+    response = result.parts[0].function_response.response
+    if response == None:
+        raise Exception("Error: function response response is None")
+
+    function_results = [result.parts[0]]
+
+    if args.verbose:
+        print(f"-> {result.parts[0].function_response.response}")
 
 
 if __name__ == "__main__":
